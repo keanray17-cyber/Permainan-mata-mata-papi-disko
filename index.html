@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🕵️ SIAPA MATA-MATA? (ONLINE)</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        body {
+            background-color: #2c3e50;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        h1 {
+            color: #f1c40f;
+            margin: 20px 0;
+            font-size: 28px;
+        }
+        .kad {
+            width: 300px;
+            height: 400px;
+            margin: 30px auto;
+            background-color: white;
+            border-radius: 15px;
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            border: 8px solid #95a5a6;
+        }
+        .kad.biasa { border-color: #2ecc71; }
+        .kad.spy { border-color: #e74c3c; background-color: #ffebee; }
+        
+        .status {
+            font-size: 20px;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .sedang-berjalan { background-color: #27ae60; }
+        .belum-mula { background-color: #f39c12; }
+
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 10px;
+        }
+        button:disabled { background-color: #95a5a6; cursor: not-allowed; }
+
+        .perkataan-teks {
+            font-size: 32px;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        .label-spy {
+            font-size: 40px;
+            font-weight: bold;
+            color: #e74c3c;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🕵️ SIAPA MATA-MATA? 🕵️</h1>
+    
+    <div id="statusPermainan" class="status belum-mula">⚠️ Permainan Belum Bermula</div>
+
+    <!-- BUTANG PENGACARA (NAMPAK PADA SEMUA ORANG, TAPI CUMA BOLEH TEKAN OLEH SEORANG JE) -->
+    <button id="butangMula" onclick="mulakanPermainan()">🔴 MULAKAN PERMAINAN</button>
+    <button id="butangTamat" onclick="tamatkanPermainan()" style="background-color:#3498db">🔵 TAMATKAN PERMAINAN</button>
+
+    <!-- KAD PAPARAN -->
+    <div class="kad" id="kadUtama">
+        <p id="labelJenis"></p>
+        <div class="perkataan-teks" id="paparanPerkataan">
+            Tekan "Mulakan Permainan" untuk bermula...
+        </div>
+    </div>
+
+    <script>
+        // 🔥 BAHAGIAN KEAN: SETTING FIREBASE (SIMPAN DATA ONLINE)
+        const firebaseConfig = {
+            apiKey: "AIzaSyC48gU5H3QO2rT6ZbKfYxQe7pLgA9mRcDE",
+            authDomain: "permainan-siapa-mata-mata.firebaseapp.com",
+            databaseURL: "https://permainan-siapa-mata-mata-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "permainan-siapa-mata-mata",
+            storageBucket: "permainan-siapa-mata-mata.appspot.com",
+            messagingSenderId: "1234567890",
+            appId: "1:1234567890:web:abc123def456"
+        };
+
+        // Mulakan Firebase
+        firebase.initializeApp(firebaseConfig);
+        var db = firebase.database();
+
+        // 📝 BAHAGIAN RUBY: SENARAI PERKATAAN (BOLEH TAMBAH BANYAK LAGI)
+        let senaraiPerkataan = [
+            {biasa: "Nasi Lemak", spy: "Nasi Ayam"},
+            {biasa: "Air Teh", spy: "Air Kopi"},
+            {biasa: "Komputer", spy: "Laptop"},
+            {biasa: "Gajah", spy: "Kuda"},
+            {biasa: "Telefon", spy: "Tablet"},
+            {biasa: "Pisang Goreng", spy: "Cekodok"},
+            {biasa: "Basikal", spy: "Motosikal"},
+            {biasa: "Langit", spy: "Laut"},
+            {biasa: "Bunga", spy: "Daun"}
+        ];
+
+        // 🎯 BILANGAN PEMAIN (BOLEH UBAH)
+        let jumlahPemain = 6; // Kita tetapkan 6 orang dulu, nanti boleh tukar
+
+        // --- SISTEMA PERMAINAN ---
+
+        // Fungsi bila pengacara tekan mula
+        function mulakanPermainan() {
+            // Pilih perkataan secara rawak
+            let pilih = Math.floor(Math.random() * senaraiPerkataan.length);
+            let dataPerkataan = senaraiPerkataan[pilih];
+
+            // Pilih siapa SPY secara rawak
+            let posisiSpy = Math.floor(Math.random() * jumlahPemain);
+
+            // Simpan dalam internet (supaya semua telefon boleh baca)
+            db.ref("permainan").set({
+                sedangJalan: true,
+                perkataanBiasa: dataPerkataan.biasa,
+                perkataanSpy: dataPerkataan.spy,
+                kedudukanSpy: posisiSpy,
+                bilanganPemain: jumlahPemain,
+                masaMula: Date.now()
+            });
+        }
+
+        function tamatkanPermainan() {
+            db.ref("permainan").set({ sedangJalan: false });
+        }
+
+        // 👁️ SISTEM PEMANTAUAN (INI YANG PENTING!)
+        // Kod ini akan sentiasa memantau, bila data berubah, telefon kau automatik tukar!
+        db.ref("permainan").on("value", (snapshot) => {
+            let data = snapshot.val();
+            let statusDiv = document.getElementById("statusPermainan");
+            let kadDiv = document.getElementById("kadUtama");
+            let labelJenis = document.getElementById("labelJenis");
+            let teksPerkataan = document.getElementById("paparanPerkataan");
+
+            if (data && data.sedangJalan) {
+                // Permainan sedang jalan
+                statusDiv.className = "status sedang-berjalan";
+                statusDiv.innerHTML = "✅ PERMAINAN SEDANG BERJALAN";
+
+                // ✅ BAHAGIAN PENTING: TENTUKAN GILIRAN ANDA
+                // Sistem akan tanya pemain: "Anda pemain ke berapa?"
+                // Kali pertama dia akan tanya, lepas tu dia ingat sendiri.
+                if(!localStorage.getItem("nomborPemain")) {
+                    let no = prompt("Masukkan nombor anda (1 - " + data.bilanganPemain + ")");
+                    if(no < 1 || no > data.bilanganPemain) { alert("Nombor salah!"); return; }
+                    localStorage.setItem("nomborPemain", no);
+                }
+
+                let noSaya = parseInt(localStorage.getItem("nomborPemain"));
+
+                // Semak adakah saya SPY?
+                if(noSaya === data.kedudukanSpy + 1) { // +1 sebab kiraan mula dari 0
+                    // SAYA DIA SPY!
+                    kadDiv.className = "kad spy";
+                    labelJenis.innerHTML = "⚠️ ANDA SPY! ⚠️";
+                    teksPerkataan.innerHTML = data.perkataanSpy;
+                } else {
+                    // SAYA SELAMAT
+                    kadDiv.className = "kad biasa";
+                    labelJenis.innerHTML = "✅ ANDA SELAMAT";
+                    teksPerkataan.innerHTML = data.perkataanBiasa;
+                }
+
+            } else {
+                // Permainan belum mula atau dah tamat
+                statusDiv.className = "status belum-mula";
+                statusDiv.innerHTML = "⚠️ Permainan Belum Bermula";
+                kadDiv.className = "kad";
+                labelJenis.innerHTML = "";
+                teksPerkataan.innerHTML = "Sila tunggu Pengacara mulakan permainan...";
+                localStorage.removeItem("nomborPemain"); // Padam nombor lama untuk pusingan baru
+            }
+        });
+
+    </script>
+
+</body>
+</html>
+
